@@ -45,9 +45,7 @@ jobs:
           esp_img = f"out/{variant}/gentoo-x32-{variant}-esp.img"
           kvm = ["-enable-kvm", "-cpu", "host"] if os.path.exists("/dev/kvm") else []
           mem = "4096" if variant == "minimal" else "6144"
-          ovmf = "/usr/share/OVMF/OVMF_CODE_4M.fd"
-          if not os.path.exists(ovmf):
-              ovmf = "/usr/share/ovmf/OVMF.fd"
+          ovmf = next(c for c in ["/usr/share/ovmf/OVMF.fd", "/usr/share/OVMF/OVMF.fd", "/usr/share/OVMF/OVMF_CODE.fd"] if os.path.exists(c))
 
           cmd = [
               "qemu-system-x86_64", "-machine", "q35", *kvm, "-m", mem, "-smp", "4",
