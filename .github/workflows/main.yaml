@@ -76,9 +76,9 @@ jobs:
                   buf += data
                   sys.stdout.buffer.write(data)
                   sys.stdout.buffer.flush()
-                  if not sent and (f"gentoo-x32-{variant}".encode() in buf or b"~ #" in buf) and b"#" in buf[-60:]:
+                  if not sent and (b"automatic login" in buf or b"Last login:" in buf or b"~ #" in buf):
                       sent = True
-                      time.sleep(0.5)
+                      time.sleep(2.0)
                       os.write(master, b"uname -a; readelf -h /bin/bash | grep -E 'Class|Machine'; cat /etc/hostname; cat /etc/portage/repos.conf/gentoo-x32-overlay.conf; ls -lh /usr/lib/sprout/sprout.efi; echo QEMU_VERIFY_OK; poweroff -f\n")
                   if b"QEMU_VERIFY_OK" in buf and b"reboot: Power down" in buf:
                       done = True
