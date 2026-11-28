@@ -18,7 +18,7 @@ if [ -e /dev/kvm ]; then
 fi
 
 if command -v qemu-system-x86_64 >/dev/null 2>&1 && [ -f /usr/share/edk2-ovmf/OVMF_CODE.fd ]; then
-    exec qemu-system-x86_64 \
+    exec qemu-system-x86_64 -machine q35 \
         ${KVM_ARGS} \
         -m ${QEMU_MEM:-6144} \
         -smp 4 \
@@ -31,7 +31,7 @@ else
         -v "${ROOT_DIR}/out/${VARIANT}:/work:rw" \
         docker.io/library/alpine:3.20 sh -c "
             apk add --no-cache qemu-system-x86_64 ovmf >/dev/null
-            exec qemu-system-x86_64 ${KVM_ARGS} -m ${QEMU_MEM:-6144} -smp 4 \
+            exec qemu-system-x86_64 -machine q35 ${KVM_ARGS} -m ${QEMU_MEM:-6144} -smp 4 \
                 -bios /usr/share/OVMF/OVMF.fd \
                 -drive format=raw,file=/work/gentoo-x32-${VARIANT}-esp.img \
                 -nographic -serial mon:stdio

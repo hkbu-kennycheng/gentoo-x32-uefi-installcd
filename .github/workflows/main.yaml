@@ -37,6 +37,7 @@ jobs:
 
       - name: Verify ${{ matrix.variant }} UEFI executable in QEMU OVMF
         run: |
+          sudo chmod 666 /dev/kvm || true
           python3 - << 'PYEOF'
           import os, pty, select, subprocess, time, sys
 
@@ -49,7 +50,7 @@ jobs:
               ovmf = "/usr/share/ovmf/OVMF.fd"
 
           cmd = [
-              "qemu-system-x86_64", *kvm, "-m", mem, "-smp", "4",
+              "qemu-system-x86_64", "-machine", "q35", *kvm, "-m", mem, "-smp", "4",
               "-bios", ovmf,
               "-drive", f"format=raw,if=virtio,file={esp_img}",
               "-nographic", "-serial", "mon:stdio"
