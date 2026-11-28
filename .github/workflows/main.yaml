@@ -31,7 +31,9 @@ jobs:
             qemu-system-x86 ovmf python3
 
       - name: Build ${{ matrix.variant }} standalone UEFI executable inside QEMU
-        run: ./scripts/build-qemu.sh "${{ matrix.variant }}"
+        run: |
+          sudo ./scripts/build-qemu.sh "${{ matrix.variant }}"
+          sudo chown -R "$(id -u):$(id -g)" out
 
       - name: Verify ${{ matrix.variant }} UEFI executable in QEMU OVMF
         run: |
