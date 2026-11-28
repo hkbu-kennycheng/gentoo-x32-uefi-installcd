@@ -76,6 +76,8 @@ jobs:
                   buf += data
                   sys.stdout.buffer.write(data)
                   sys.stdout.buffer.flush()
+                  if not sent and b"Reached target Graphical Interface" in buf and int(time.time() - start) % 5 == 0:
+                      os.write(master, b"\n")
                   if not sent and (b"automatic login" in buf or b"Last login:" in buf or b"~ #" in buf):
                       sent = True
                       time.sleep(2.0)

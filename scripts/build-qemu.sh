@@ -79,7 +79,7 @@ mkdir -p /etc/systemd/system/getty@tty1.service.d \
 
 printf '[Service]\nExecStart=\nExecStart=-/sbin/agetty --autologin root --noclear %%I $TERM\n' \
     > /etc/systemd/system/getty@tty1.service.d/autologin.conf
-printf '[Service]\nExecStart=\nExecStart=-/sbin/agetty --autologin root --keep-baud 115200,57600,38400,9600 %%I $TERM\n' \
+printf '[Service]\nExecStart=\nExecStart=-/sbin/agetty --local-line --autologin root --keep-baud 115200,57600,38400,9600 %%I $TERM\n' \
     > /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
 ln -sf /usr/lib/systemd/system/serial-getty@.service \
     /etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service
