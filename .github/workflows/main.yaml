@@ -64,6 +64,8 @@ jobs:
           done = False
           timeout = 180 if kvm else 420
 
+          sent_user = False
+          sent_pass = False
           while time.time() - start < timeout:
               r, _, _ = select.select([master], [], [], 1.0)
               if r:
@@ -76,8 +78,14 @@ jobs:
                   buf += data
                   sys.stdout.buffer.write(data)
                   sys.stdout.buffer.flush()
-                  if not sent and b"Reached target Graphical Interface" in buf and int(time.time() - start) % 5 == 0:
-                      os.write(master, b"\n")
+                  if not sent and not sent_user and b"login:" in buf[-80:] and b"automatic login" not in buf[-80:]:
+                      sent_user = True
+                      time.sleep(0.5)
+                      os.write(master, b"root\n")
+                  if not sent and not sent_pass and b"Password:" in buf[-40:]:
+                      sent_pass = True
+                      time.sleep(0.5)
+                      os.write(master, b"gentoo\n")
                   if not sent and (b"automatic login" in buf or b"Last login:" in buf or b"~ #" in buf):
                       sent = True
                       time.sleep(2.0)

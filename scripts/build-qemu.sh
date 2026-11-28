@@ -29,6 +29,7 @@ rm -rf "${WORK_DIR}"
 mkdir -p "${WORK_DIR}/rootfs" "${WORK_DIR}/initramfs" "${OUT_DIR}"
 
 echo "=== [1/6] Exporting ${BASE_IMAGE} rootfs without executing x32 binaries ==="
+for attempt in 1 2 3; do docker pull "${BASE_IMAGE}" && break || sleep 15; done
 CID="$(docker create "${BASE_IMAGE}")"
 trap 'docker rm -f "${CID}" >/dev/null 2>&1 || true' EXIT
 docker export "${CID}" | tar -xf - -C "${WORK_DIR}/rootfs"
