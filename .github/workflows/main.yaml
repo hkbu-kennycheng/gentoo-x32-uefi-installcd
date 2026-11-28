@@ -125,6 +125,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="x32-$(date +%F)-${GITHUB_RUN_NUMBER}"
+          cp artifacts/gentoo-x32-minimal/sprout.toml artifacts/sprout-minimal.toml
+          cp artifacts/gentoo-x32-desktop/sprout.toml artifacts/sprout-desktop.toml
           gh release create "$TAG" \
             -R "${{ github.repository }}" \
             --target "${{ github.sha }}" \
@@ -133,7 +135,7 @@ jobs:
             artifacts/gentoo-x32-minimal/gentoo-x32-minimal.efi \
             artifacts/gentoo-x32-minimal/gentoo-x32-minimal-esp.img \
             artifacts/gentoo-x32-minimal/sprout.efi \
-            "artifacts/gentoo-x32-minimal/sprout.toml#sprout-minimal.toml" \
+            artifacts/sprout-minimal.toml \
             artifacts/gentoo-x32-desktop/gentoo-x32-desktop.efi \
             artifacts/gentoo-x32-desktop/gentoo-x32-desktop-esp.img \
-            "artifacts/gentoo-x32-desktop/sprout.toml#sprout-desktop.toml"
+            artifacts/sprout-desktop.toml
