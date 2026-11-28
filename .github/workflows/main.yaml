@@ -9,31 +9,90 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
           - variant: minimal
-            base_image: docker.io/kennycheng/gentoo-stage3:x32-systemd
           - variant: desktop
-            base_image: docker.io/kennycheng/gentoo-stage4:x32-systemd
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Install build and QEMU dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libelf-dev libssl-dev \
+            squashfs-tools busybox-static cpio xz-utils zstd \
+            dosfstools mtools curl ca-certificates git kmod \
+            e2fsprogs systemd-boot-efi systemd-ukify \
+            qemu-system-x86 ovmf python3
 
-      - name: Build ${{ matrix.variant }} standalone UEFI executable
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          target: export
-          outputs: type=local,dest=out/${{ matrix.variant }}
-          build-args: |
-            BASE_IMAGE=${{ matrix.base_image }}
-            VARIANT=${{ matrix.variant }}
+      - name: Build ${{ matrix.variant }} standalone UEFI executable inside QEMU
+        run: ./scripts/build-qemu.sh "${{ matrix.variant }}"
+
+      - name: Verify ${{ matrix.variant }} UEFI executable in QEMU OVMF
+        run: |
+          python3 - << 'PYEOF'
+          import os, pty, select, subprocess, time, sys
+
+          variant = "${{ matrix.variant }}"
+          esp_img = f"out/{variant}/gentoo-x32-{variant}-esp.img"
+          kvm = ["-enable-kvm", "-cpu", "host"] if os.path.exists("/dev/kvm") else []
+          mem = "4096" if variant == "minimal" else "6144"
+          ovmf = "/usr/share/OVMF/OVMF_CODE_4M.fd"
+          if not os.path.exists(ovmf):
+              ovmf = "/usr/share/ovmf/OVMF.fd"
+
+          cmd = [
+              "qemu-system-x86_64", *kvm, "-m", mem, "-smp", "4",
+              "-bios", ovmf,
+              "-drive", f"format=raw,if=virtio,file={esp_img}",
+              "-nographic", "-serial", "mon:stdio"
+          ]
+
+          master, slave = pty.openpty()
+          proc = subprocess.Popen(cmd, stdin=slave, stdout=slave, stderr=slave, close_fds=True)
+          os.close(slave)
+
+          buf = b""
+          start = time.time()
+          sent = False
+          done = False
+          timeout = 180 if kvm else 420
+
+          while time.time() - start < timeout:
+              r, _, _ = select.select([master], [], [], 1.0)
+              if r:
+                  try:
+                      data = os.read(master, 4096)
+                  except OSError:
+                      break
+                  if not data:
+                      break
+                  buf += data
+                  sys.stdout.buffer.write(data)
+                  sys.stdout.buffer.flush()
+                  if not sent and (f"gentoo-x32-{variant}".encode() in buf or b"~ #" in buf) and b"#" in buf[-60:]:
+                      sent = True
+                      time.sleep(0.5)
+                      os.write(master, b"uname -a; readelf -h /bin/bash | grep -E 'Class|Machine'; cat /etc/hostname; cat /etc/portage/repos.conf/gentoo-x32-overlay.conf; ls -lh /usr/lib/sprout/sprout.efi; echo QEMU_VERIFY_OK; poweroff -f\n")
+                  if b"QEMU_VERIFY_OK" in buf and b"reboot: Power down" in buf:
+                      done = True
+                      break
+              if proc.poll() is not None:
+                  break
+
+          os.close(master)
+          try:
+              proc.wait(timeout=5)
+          except Exception:
+              proc.kill()
+          if not done:
+              sys.exit(1)
+          PYEOF
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -43,7 +102,7 @@ jobs:
 
   release:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -57,6 +116,6 @@ jobs:
           TAG="x32-$(date +%F)-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" \
             --title "Gentoo x32 Standalone UEFI ($TAG)" \
-            --notes "Standalone x32 UEFI executables (minimal: stage3-systemd, desktop: stage4-systemd) booted via edera-dev/sprout with gentoo-x32-overlay pre-configured." \
+            --notes "Standalone x32 UEFI executables (minimal: stage3-systemd, desktop: stage4-systemd) built inside QEMU, booted via edera-dev/sprout, with gentoo-x32-overlay pre-configured." \
             artifacts/gentoo-x32-minimal/* \
             artifacts/gentoo-x32-desktop/*
