@@ -1,0 +1,62 @@
+name: Build Gentoo x32 Standalone UEFI Executables
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: minimal
+            base_image: docker.io/kennycheng/gentoo-stage3:x32-systemd
+          - variant: desktop
+            base_image: docker.io/kennycheng/gentoo-stage4:x32-systemd
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build ${{ matrix.variant }} standalone UEFI executable
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: export
+          outputs: type=local,dest=out/${{ matrix.variant }}
+          build-args: |
+            BASE_IMAGE=${{ matrix.base_image }}
+            VARIANT=${{ matrix.variant }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gentoo-x32-${{ matrix.variant }}
+          path: out/${{ matrix.variant }}/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="x32-$(date +%F)-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            --title "Gentoo x32 Standalone UEFI ($TAG)" \
+            --notes "Standalone x32 UEFI executables (minimal: stage3-systemd, desktop: stage4-systemd) booted via edera-dev/sprout with gentoo-x32-overlay pre-configured." \
+            artifacts/gentoo-x32-minimal/* \
+            artifacts/gentoo-x32-desktop/*
