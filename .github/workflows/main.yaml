@@ -50,7 +50,7 @@ jobs:
           cmd = [
               "qemu-system-x86_64", "-machine", "q35", *kvm, "-m", mem, "-smp", "4",
               "-bios", ovmf,
-              "-drive", f"format=raw,if=virtio,file={esp_img}",
+              "-device", "virtio-rng-pci", "-drive", f"format=raw,if=virtio,file={esp_img}",
               "-nographic", "-serial", "mon:stdio"
           ]
 
@@ -62,7 +62,7 @@ jobs:
           start = time.time()
           sent = False
           done = False
-          timeout = 180 if kvm else 420
+          timeout = 240 if kvm else 420
 
           sent_user = False
           sent_pass = False

@@ -150,6 +150,8 @@ if [ ! -f "${KSRC_DIR}/arch/x86/boot/bzImage" ]; then
         --enable CONFIG_VIRTIO_PCI \
         --enable CONFIG_VIRTIO_BLK \
         --enable CONFIG_VIRTIO_NET \
+        --enable CONFIG_HW_RANDOM \
+        --enable CONFIG_HW_RANDOM_VIRTIO \
         --enable CONFIG_E1000 \
         --enable CONFIG_E1000E
     make -C "${KSRC_DIR}" ARCH=x86_64 olddefconfig
