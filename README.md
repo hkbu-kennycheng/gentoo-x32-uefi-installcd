@@ -50,11 +50,20 @@ For the `desktop` image, increase memory to `-m 6144` (and omit `-nographic` if 
 sudo dd if=gentoo-x32-minimal-esp.img of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
-**Option B — Copy onto an existing EFI System Partition (e.g. mounted at `/boot/efi`):**
+**Option B — Standalone removable-media path (no separate bootloader needed):**
+
+Because `gentoo-x32-<variant>.efi` is a self-contained UEFI executable, it can be placed directly at the UEFI removable-media fallback path `EFI/Boot/bootx64.efi` (64-bit x86_64 UEFI, which x32 uses; 32-bit IA32 UEFI systems use `EFI/Boot/bootia32.efi`):
 
 ```bash
-sudo mkdir -p /boot/efi/EFI/BOOT /boot/efi/EFI/Linux
-sudo cp sprout.efi /boot/efi/EFI/BOOT/BOOTX64.EFI
+sudo mkdir -p /boot/efi/EFI/Boot
+sudo cp gentoo-x32-minimal.efi /boot/efi/EFI/Boot/bootx64.efi
+```
+
+**Option C — With Edera Sprout bootloader on an existing ESP (`/boot/efi`):**
+
+```bash
+sudo mkdir -p /boot/efi/EFI/Boot /boot/efi/EFI/Linux
+sudo cp sprout.efi /boot/efi/EFI/Boot/bootx64.efi
 sudo cp sprout-minimal.toml /boot/efi/sprout.toml
 sudo cp gentoo-x32-minimal.efi /boot/efi/EFI/Linux/gentoo-x32-minimal.efi
 ```
